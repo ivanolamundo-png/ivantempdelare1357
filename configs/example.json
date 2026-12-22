@@ -1,0 +1,74 @@
+{
+  "saved_images_dir": "saved_images",
+  "reload_while_running": true,
+  "dry_run": true,
+  "coordspace": "window",
+  "capture": {
+    "mode": "window",
+    "target": {
+      "title_contains": "Notepad",
+      "foreground": true
+    }
+  },
+  "loop": {
+    "interval_ms": [150, 350],
+    "max_iterations": 5
+  },
+  "images": {},
+  "cases": [
+    {
+      "name": "top_left_pixel_is_near_white",
+      "when": {
+        "type": "pixel",
+        "x": 1,
+        "y": 1,
+        "color": "255,255,255",
+        "variationR": 40,
+        "variationG": 40,
+        "variationB": 40
+      },
+      "then": [
+        {"action": "log", "message": "pixel (1,1) matched the configured color"},
+        {"action": "click", "x": 20, "y": 20, "button": "left", "bezier": true},
+        {"action": "randomdelay", "min_ms": 40, "max_ms": 90}
+      ]
+    },
+    {
+      "name": "saved_button_found",
+      "when": {
+        "type": "imagesearch",
+        "needle": "saved:ok_button",
+        "maxbadpixels": 4,
+        "variationR": 8,
+        "variationG": 8,
+        "variationB": 8,
+        "maxfindingstobreak": 1
+      },
+      "then": [
+        {"action": "click", "at": "match", "dx": 2, "dy": 2, "button": "left"},
+        {
+          "action": "schedule",
+          "after_ms": 800,
+          "then": [
+            {"action": "key", "key": "enter"},
+            {"action": "log", "message": "delayed enter after button match"}
+          ]
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "compare": {
+        "type": "imagesearchfindmostsimilar",
+        "needle": "saved:status_icon",
+        "minimalsimilaritytoinstantmatchPCT": 90,
+        "min_similarity_pct": 85
+      },
+      "act": [
+        {"action": "move", "at": "match", "bezier": true, "speed": "easeinout"},
+        {"action": "log", "message": "moved to most similar status icon"}
+      ]
+    }
+  ]
+}
