@@ -1,4 +1,4 @@
-"""Load JSON configuration that drives compare/act cases."""
+"""Load minor JSON settings. Compare/act cases belong in the caller's script."""
 
 from __future__ import annotations
 
@@ -6,72 +6,87 @@ import json
 from pathlib import Path
 from typing import Any
 
+# Settings the library and example script understand. The caller writes the loop.
+SETTING_KEYS = {
+    "saved_images_dir",
+    "dry_run",
+    "coordspace",
+    "window_title",
+    "delay_min_ms",
+    "delay_max_ms",
+    "loop_interval_ms",
+    "maxbadpixels",
+    "variationR",
+    "variationG",
+    "variationB",
+    "maxvariationedpixels",
+    "minimalsimilaritytoinstantmatchPCT",
+}
 
-def _read_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+FORBIDDEN_KEYS = {
+    "cases",
+    "steps",
+    "actions",
+    "when",
+    "then",
+    "compare",
+    "act",
+    "loop",
+}
 
 
-def load_config(path: str) -> dict[str, Any]:
-    """Load one JSON file, or every JSON file in a directory (sorted, merged)."""
+def default_settings() -> dict[str, Any]:
+    return {
+        "saved_images_dir": "saved_images",
+        "dry_run": False,
+        "coordspace": "window",
+        "window_title": None,
+        "delay_min_ms": 40,
+        "delay_max_ms": 120,
+        "loop_interval_ms": 200,
+        "maxbadpixels": 0,
+        "variationR": 0,
+        "variationG": 0,
+        "variationB": 0,
+        "maxvariationedpixels": None,
+        "minimalsimilaritytoinstantmatchPCT": None,
+    }
+
+
+def loadsettings(path: str) -> dict[str, Any]:
+    """Load one JSON settings file, or merge every JSON file in a directory.
+
+    Files may only contain minor settings such as delays, tolerances, dry run,
+    and the saved-image folder. Compare/act cases and loop definitions are rejected.
+    """
     target = Path(path)
     if not target.exists():
-        raise FileNotFoundError(f"configuration path not found: {path}")
+        raise FileNotFoundError(f"settings path not found: {path}")
+    settings = default_settings()
     if target.is_dir():
-        merged: dict[str, Any] = {"cases": [], "steps": [], "images": {}}
         files = sorted(p for p in target.iterdir() if p.suffix.lower() == ".json")
         if not files:
-            raise FileNotFoundError(f"no JSON configuration files in {path}")
+            raise FileNotFoundError(f"no JSON settings files in {path}")
         for file in files:
-            merged = merge_config(merged, _normalize(_read_json(file)))
-        merged["_config_paths"] = [str(p) for p in files]
-        merged["_mtime"] = max(p.stat().st_mtime for p in files)
-        return merged
-    config = _normalize(_read_json(target))
-    config["_config_paths"] = [str(target)]
-    config["_mtime"] = target.stat().st_mtime
-    return config
+            settings.update(_read_settings(file))
+        settings["_settings_paths"] = [str(p) for p in files]
+        return settings
+    settings.update(_read_settings(target))
+    settings["_settings_paths"] = [str(target)]
+    return settings
 
 
-def config_mtime(path: str) -> float:
-    target = Path(path)
-    if target.is_dir():
-        files = [p for p in target.iterdir() if p.suffix.lower() == ".json"]
-        return max((p.stat().st_mtime for p in files), default=0.0)
-    return target.stat().st_mtime
-
-
-def merge_config(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
-    out = dict(base)
-    for key, value in extra.items():
-        if key in ("cases", "steps") and isinstance(value, list):
-            out[key] = list(out.get(key) or []) + value
-        elif key == "images" and isinstance(value, dict):
-            images = dict(out.get("images") or {})
-            images.update(value)
-            out["images"] = images
-        else:
-            out[key] = value
-    return out
-
-
-def _normalize(raw: Any) -> dict[str, Any]:
+def _read_settings(path: Path) -> dict[str, Any]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
-        raise ValueError("configuration root must be a JSON object")
-    config = dict(raw)
-    config.setdefault("saved_images_dir", "saved_images")
-    config.setdefault("reload_while_running", True)
-    config.setdefault("dry_run", False)
-    config.setdefault("cases", [])
-    config.setdefault("steps", [])
-    config.setdefault("images", {})
-    capture = dict(config.get("capture") or {})
-    capture.setdefault("mode", "window")
-    capture.setdefault("target", None)
-    config["capture"] = capture
-    loop = dict(config.get("loop") or {})
-    loop.setdefault("interval_ms", 200)
-    loop.setdefault("max_iterations", 0)
-    config["loop"] = loop
-    if not isinstance(config["cases"], list) or not isinstance(config["steps"], list):
-        raise ValueError("cases and steps must be lists")
-    return config
+        raise ValueError(f"settings root must be a JSON object: {path}")
+    forbidden = sorted(key for key in raw if key in FORBIDDEN_KEYS)
+    if forbidden:
+        raise ValueError(
+            "settings files cannot define compare/act cases or the main loop; "
+            f"remove {', '.join(forbidden)} from {path}"
+        )
+    unknown = sorted(key for key in raw if key not in SETTING_KEYS)
+    if unknown:
+        raise ValueError(f"unknown settings in {path}: {', '.join(unknown)}")
+    return dict(raw)

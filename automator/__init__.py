@@ -1,11 +1,12 @@
-"""Windows click-and-keypress automator.
+"""Windows click-and-keypress automator library.
 
-Public image and input functions keep the names from the project spec.
-Pixel coordinates are 1-based; (1, 1) is the top-left pixel.
+Import these functions from a script you write. Pixel coordinates are 1-based;
+(1, 1) is the top-left pixel.
 """
 
 from automator.backend import get_backend, set_backend
 from automator.capture import getscreenimage, getwindowimage
+from automator.config import loadsettings
 from automator.delays import DelayQueue
 from automator.image import (
     cropimage,
@@ -15,12 +16,13 @@ from automator.image import (
     imagegetheight,
     imagegetwidth,
     loadimage,
+    loadimageinfo,
     loadsavedimages,
     saveimage,
     saveimageinfo,
-    loadimageinfo,
 )
 from automator.inputctl import (
+    chord,
     dragdrop,
     keydown,
     keyup,
@@ -31,11 +33,13 @@ from automator.inputctl import (
     movemousebezier,
     presskey,
     randomdelay,
+    typetext,
 )
-from automator.loop import run_loop
 from automator.search import imagesearch, imagesearchfindmostsimilar
 
 __all__ = [
+    "DelayQueue",
+    "chord",
     "cropimage",
     "discardimage",
     "dragdrop",
@@ -53,6 +57,7 @@ __all__ = [
     "loadimage",
     "loadimageinfo",
     "loadsavedimages",
+    "loadsettings",
     "mouseclick",
     "mousedown",
     "mouseup",
@@ -60,9 +65,8 @@ __all__ = [
     "movemousebezier",
     "presskey",
     "randomdelay",
-    "run_loop",
     "saveimage",
     "saveimageinfo",
     "set_backend",
-    "DelayQueue",
+    "typetext",
 ]

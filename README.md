@@ -1,167 +1,275 @@
 # Windows click-and-keypress automator
 
-Python library and config-driven loop that captures a window or screen, compares pixels and images, and acts with the keyboard and mouse.
+Python library for capturing a window or screen, comparing pixels and images, and sending keyboard and mouse input. You write the script and the loop. Configuration files hold only minor settings.
 
 Pixel coordinates are **1-based**. The first pixel is `(1, 1)` at the top-left. `x` increases toward the right and `y` increases toward the bottom.
 
-This repository was implemented and unit-tested on Ubuntu. Live Win32 window capture, screen capture, and `SendInput` were **not** run on Windows in that environment. Image search, crop, discard, config load, the delay queue, and the loop against an in-memory backend were tested here.
-
-## What it does
-
-Pre-start and loop, matching the project spec:
-
-1. Read previously saved images into memory.
-2. Read configuration files that describe cases and actions. Config can be reloaded while the script runs.
-3. Loop:
-   - Capture the window or screen into memory.
-   - Compare images and pixels using script values and config values.
-   - Act with mouse and keyboard from those results.
-   - Actions that are not instant set a time counter and run when it expires.
-4. Discard the loop image from memory.
-5. Stop when `max_iterations` is reached, a `stop` action runs, config sets `"stop": true`, or you press Ctrl+C.
+This repository was unit-tested on Ubuntu. Live Win32 window capture, screen capture, and `SendInput` were **not** run on Windows in that environment.
 
 ## Install on Windows
 
-Use Python 3.10 or newer.
+Use Python 3.10 or newer. From the repository root:
 
 ```bat
 py -3 -m pip install -r requirements.txt
 ```
 
-`requirements.txt` installs NumPy and Pillow. Capture and input use the Win32 API through `ctypes`; no extra input package is required.
+`requirements.txt` installs NumPy and Pillow. Capture and input use the Win32 API through `ctypes`. The process enables DPI awareness so coordinates follow physical pixels.
 
-The process enables DPI awareness so coordinates follow physical pixels.
+Keep the repository root on `PYTHONPATH`, or run scripts from that folder, so `import automator` works.
 
 ## Run on Windows
 
-From the repository root:
+Save a needle, then run the short example. Edit `scripts/example.py` or write your own script for the real loop and cases.
 
 ```bat
-py -3 scripts\save_capture.py --title "Notepad" --out saved_images\capture.png
 py -3 scripts\save_capture.py --title "Notepad" --crop 10 10 32 32 --out saved_images\ok_button.png
-py -3 scripts\run_loop.py configs\example.json
+py -3 scripts\example.py
 ```
 
-`configs/example.json` starts with `"dry_run": true`, so clicks and keys are logged and skipped. Set `"dry_run": false` after the window title, saved needles, and coordinates match your app.
+`configs/example.json` starts with `"dry_run": true`, so the example searches and skips the click. Set `"dry_run": false` after the window title and needle match your app.
 
-To capture a screen instead of a window:
+Capture a screen instead of a window:
 
 ```bat
 py -3 scripts\save_capture.py --screen --out saved_images\screen.png
 ```
 
-Stop a running loop with Ctrl+C.
+## Import path
 
-## Image API
-
-These names are the public functions:
-
-| Function | Behavior |
-| --- | --- |
-| `getwindowimage(windowdata)` | Capture one window client area into memory |
-| `getscreenimage(windowdata)` | Capture a screen. The argument is a screen identity: `None` / `"primary"`, a 1-based monitor index, or a dict with `monitor` or `left`, `top`, `width`, `height` |
-| `discardimage(image)` | Release memory from captures, crops, and loads |
-| `cropimage(image, startx, starty, sizex, sizey)` | Copy a 1-based region |
-| `imagegetwidth(image)` / `imagegetheight(image)` | Pixel size |
-| `getpixel(image, x, y)` | RGB string `"R,G,B"`. Omit both `x` and `y` to read `(1, 1)` |
-| `saveimage` / `loadimage` | Write and read image files |
-| `saveimageinfo` / `loadimageinfo` | Sidecar JSON next to an image (`file.png.json`) |
-| `loadsavedimages(directory)` | Load every image in a folder, keyed by file stem |
-
-`windowdata` for a window may be a title string, an `hwnd`, or a dict with `title`, `title_contains`, `hwnd`, or `foreground`.
-
-Images stay in memory until `discardimage`. Using a discarded image raises an error.
-
-### `imagesearch`
-
-```text
-imagesearch(bigimage, smallimage, searchdirection, transbig, transsmall,
-            maxbadpixels, variationR, variationG, variationB, maxvariationedpixels,
-            bigimagesearchareastartx, bigimagesearchareastarty,
-            bigimagesearchareaendx, bigimagesearchareaendy, maxfindingstobreak)
+```python
+from automator import (
+    cropimage,
+    discardimage,
+    dragdrop,
+    getpixel,
+    getscreenimage,
+    getwindowimage,
+    imagegetheight,
+    imagegetwidth,
+    imagesearch,
+    imagesearchfindmostsimilar,
+    keydown,
+    keyup,
+    loadimage,
+    loadsavedimages,
+    loadsettings,
+    mouseclick,
+    mousedown,
+    movemouse,
+    movemousebezier,
+    mouseup,
+    presskey,
+    randomdelay,
+    saveimage,
+    DelayQueue,
+)
 ```
 
-- `bigimage` is the haystack, `smallimage` is the needle.
-- Default `searchdirection` is top-left, left-to-right, then the next row down (`"topleft"`). Other values: `topright`, `bottomleft`, `bottomright`, and vertical scans such as `topdown-leftright`.
-- `transbig`: one color string or a table of haystack colors that match any needle color.
-- `transsmall`: one color string or a table of needle colors that match any haystack color.
-- `maxbadpixels`: allowed mismatching pixels, default `0`.
-- `variationR` / `variationG` / `variationB`: per-channel tolerance.
-- `maxvariationedpixels`: max needle pixels that may use variation. Default is every needle pixel when any variation is set.
-- Search-area start/end values are clamped to `1..width` and `1..height`. The needle must fit inside that area.
-- `maxfindingstobreak`: stop after this many stored matches.
-- Return value: a 1-based table of match origins, for example `{1: "15,15", 2: "35,45"}`.
+A minimal script:
 
-A match coordinate is the needle's top-left pixel in the haystack.
+```python
+from automator import discardimage, getwindowimage, imagesearch, loadimage, mouseclick
 
-### `imagesearchfindmostsimilar`
-
-```text
-imagesearchfindmostsimilar(bigimage, smallimage, searchdirection, transbig, transsmall,
-                           minimalsimilaritytoinstantmatchPCT,
-                           bigimagesearchareastartx, bigimagesearchareastarty,
-                           bigimagesearchareaendx, bigimagesearchareaendy,
-                           maxfindingstobreak)
+frame = getwindowimage("Notepad")
+needle = loadimage("saved_images/ok_button.png")
+try:
+    matches = imagesearch(frame, needle, maxfindingstobreak=1)
+    if matches:
+        x, y = matches[1].split(",")
+        mouseclick("left", int(x), int(y), coordspace="window")
+finally:
+    discardimage(frame)
+    discardimage(needle)
 ```
 
-Same scan as `imagesearch`, but it keeps the candidate with the fewest bad pixels and returns one match.
+## Image functions
 
-- Transparent colors are ignored: they count as neither similarity nor mismatch.
-- Search stops early when similarity reaches `minimalsimilaritytoinstantmatchPCT`. For a 15×15 needle (225 pixels) and `10`, the first candidate with 23 matching pixels is enough (`23/225 >= 10%`).
-- `maxfindingstobreak` stops after that many candidates have been considered.
+### `getwindowimage(windowdata=None)`
 
-## Input API
+Capture one window client area into memory. `windowdata` may be:
 
-- `presskey`, `keydown`, `keyup`, `chord`, `typetext`
-- `mouseclick`, `mousedown`, `mouseup`, `movemouse`
-- `dragdrop`
-- `randomdelay(min_ms, max_ms)`
-- `movemousebezier`: cubic Bezier arch, randomized duration, and speed that changes during the move (`linear`, `easein`, `easeout`, `easeinout`)
+- `None`: the foreground window
+- a title string
+- an `hwnd` integer
+- a dict with `title`, `title_contains`, `hwnd`, or `foreground`
 
-Mouse functions take `coordspace="screen"` or `"window"`. Window coordinates are 1-based client pixels from the last `getwindowimage` capture.
+Returns an image. Window mouse coordinates later use this capture's client origin.
 
-Randomized timing is for human-like motion on your own machine. The library does not hide the process, inject into other processes, or bypass detection.
+### `getscreenimage(windowdata=None)`
 
-## Configuration format
+Capture a screen into memory. The argument is a screen identity:
 
-Config is JSON. Pass one file or a directory of `.json` files. Directory files are loaded in sorted name order; `cases` and `steps` are concatenated.
+- `None` or `"primary"`: primary monitor
+- integer `1`, `2`, ...: 1-based monitor index
+- dict with `monitor`, or with `left`, `top`, `width`, `height`
+- dict with `"virtual": true`: the virtual desktop
 
-```json
-{
-  "saved_images_dir": "saved_images",
-  "reload_while_running": true,
-  "dry_run": false,
-  "coordspace": "window",
-  "capture": { "mode": "window", "target": { "title_contains": "Notepad" } },
-  "loop": { "interval_ms": [150, 350], "max_iterations": 0 },
-  "cases": [
-    {
-      "name": "button",
-      "when": { "type": "imagesearch", "needle": "saved:ok_button", "maxbadpixels": 4 },
-      "then": [
-        { "action": "click", "at": "match" },
-        { "action": "schedule", "after_ms": 800, "then": [{ "action": "key", "key": "enter" }] }
-      ]
-    }
-  ],
-  "steps": [
-    {
-      "compare": { "type": "pixel", "x": 1, "y": 1, "color": "255,255,255", "variationR": 10 },
-      "act": [{ "action": "log", "message": "origin pixel matched" }]
-    }
-  ]
-}
+### `discardimage(image)`
+
+Release memory from `getwindowimage`, `getscreenimage`, `cropimage`, and loads. Using a discarded image raises an error.
+
+### `cropimage(image, startx, starty, sizex, sizey)`
+
+Copy a region. `startx` and `starty` are 1-based. `sizex` and `sizey` are pixel counts. The copy is clamped to the source image.
+
+### `imagegetwidth(image)` / `imagegetheight(image)`
+
+Return the image width or height in pixels.
+
+### `getpixel(image, x=None, y=None)`
+
+Return the pixel as `"R,G,B"`. Omit both `x` and `y` to read `(1, 1)`.
+
+### `saveimage(image, filepath)`
+
+Write the image to disk. Returns the path.
+
+### `loadimage(filepath)`
+
+Load an image file into memory. If `filepath.json` exists, it is attached as related info.
+
+### `saveimageinfo(filepath, info)` / `loadimageinfo(filepath)`
+
+Write or read related info next to an image as `<image>.json`.
+
+### `loadsavedimages(directory)`
+
+Load every image in a folder into memory, keyed by file stem.
+
+## `imagesearch`
+
+```python
+imagesearch(
+    bigimage,
+    smallimage,
+    searchdirection=None,
+    transbig=None,
+    transsmall=None,
+    maxbadpixels=0,
+    variationR=0,
+    variationG=0,
+    variationB=0,
+    maxvariationedpixels=None,
+    bigimagesearchareastartx=None,
+    bigimagesearchareastarty=None,
+    bigimagesearchareaendx=None,
+    bigimagesearchareaendy=None,
+    maxfindingstobreak=None,
+)
 ```
 
-Compare types: `always`, `pixel`, `imagesearch`, `imagesearchfindmostsimilar`, `all`, `any`.
+- `bigimage`: haystack
+- `smallimage`: needle
+- `searchdirection`: start corner and scan direction. Default `None` / `"topleft"` means top-left, left-to-right, then the next row down. Other values: `"topright"`, `"bottomleft"`, `"bottomright"`, `"topdown-leftright"`, `"topdown-rightleft"`, `"bottomup-leftright"`, `"bottomup-rightleft"`
+- `transbig`: one color string or a table of haystack colors that match any needle color
+- `transsmall`: one color string or a table of needle colors that match any haystack color
+- `maxbadpixels`: allowed mismatching pixels, default `0`
+- `variationR` / `variationG` / `variationB`: per-channel tolerance
+- `maxvariationedpixels`: max needle pixels that may use variation. Default is every needle pixel when any variation is set
+- search-area start/end `X`/`Y`: clamped to `1..width` and `1..height`. The needle must fit inside that area
+- `maxfindingstobreak`: stop after this many stored matches
 
-Needle and haystack values: `"frame"` for the current capture, `"saved:name"` for a preloaded image, a file path, or a crop object.
+Returns a 1-based table of match origins, for example `{1: "15,15", 2: "35,45"}`. A match coordinate is the needle's top-left pixel in the haystack.
 
-Actions: `click`, `move`, `drag`, `key`, `keydown`, `keyup`, `chord`, `type`, `randomdelay`, `schedule`, `save`, `capture_save`, `log`, `stop`.
+## `imagesearchfindmostsimilar`
 
-`schedule` starts a time counter. When it expires, the nested actions run, including on a later loop iteration.
+```python
+imagesearchfindmostsimilar(
+    bigimage,
+    smallimage,
+    searchdirection=None,
+    transbig=None,
+    transsmall=None,
+    minimalsimilaritytoinstantmatchPCT=None,
+    bigimagesearchareastartx=None,
+    bigimagesearchareastarty=None,
+    bigimagesearchareaendx=None,
+    bigimagesearchareaendy=None,
+    maxfindingstobreak=None,
+)
+```
 
-See `configs/example.json` and `scripts/run_loop.py`.
+Same scan as `imagesearch`, but it keeps the candidate with the fewest bad pixels and returns one match, for example `{1: "15,15"}`.
+
+- Transparent colors are ignored: they count as neither similarity nor mismatch
+- Search stops early when similarity reaches `minimalsimilaritytoinstantmatchPCT`. For a 15×15 needle (225 pixels) and `10`, the first candidate with 23 matching pixels is enough
+- `maxfindingstobreak` stops after that many candidates have been considered
+
+## Keyboard and mouse
+
+Mouse functions take `coordspace="screen"` or `"window"`. Window coordinates are 1-based client pixels from the last `getwindowimage` capture. Screen coordinates are 1-based pixels on the captured screen mapping used by the backend.
+
+### `presskey(key, hold_ms=None)`
+
+Press and release a key. `key` is a name such as `"enter"`, `"a"`, or `"f5"`. If `hold_ms` is omitted, the hold time is a short random delay.
+
+### `keydown(key)` / `keyup(key)`
+
+Hold or release a key.
+
+### `chord(keys, hold_ms=None)`
+
+Press several keys together, then release them in reverse order. `keys` is a sequence such as `["ctrl", "c"]`.
+
+### `typetext(text, delay_min_ms=20, delay_max_ms=70)`
+
+Type a string, with a random delay between characters.
+
+### `movemouse(x, y, coordspace="screen")`
+
+Move the cursor immediately to `(x, y)`.
+
+### `movemousebezier(x, y, coordspace="screen", duration_ms=None, speed=None, arch=None, steps=None, jitter=0.6)`
+
+Move along a cubic Bezier arch. Duration, arch, and step count are randomized when omitted. `speed` may be `"linear"`, `"easein"`, `"easeout"`, or `"easeinout"`. When `speed` is omitted, one of those is chosen at random. Per-step delays follow that curve so speed changes during the move. Returns the sampled path.
+
+### `mouseclick(button="left", x=None, y=None, coordspace="screen", hold_ms=None)`
+
+Click a mouse button. If `x` and `y` are given, the cursor moves there first. `button` is `"left"`, `"right"`, or `"middle"`.
+
+### `mousedown(button="left")` / `mouseup(button="left")`
+
+Press or release a mouse button at the current cursor position.
+
+### `dragdrop(startx, starty, endx, endy, button="left", coordspace="screen", duration_ms=None)`
+
+Move to the start point, hold the button, drag along a Bezier path to the end point, then release.
+
+### `randomdelay(min_ms, max_ms=None)`
+
+Sleep a random duration in milliseconds and return the chosen delay. If `max_ms` is omitted, sleep exactly `min_ms`.
+
+Randomized timing is for motion on your own machine. The library does not hide the process, inject into other processes, or bypass detection.
+
+## Delayed actions
+
+`DelayQueue` is a helper for actions that are not instant. Your script sets the counter and later asks which payloads are due:
+
+```python
+from automator import DelayQueue, presskey
+
+delays = DelayQueue()
+delays.schedule(800, "enter")
+# later, inside your loop:
+for key in delays.pop_due():
+    presskey(key)
+```
+
+- `DelayQueue(clock=None)`
+- `schedule(delay_ms, payload)`
+- `pop_due(now_ms=None)` returns payloads whose counters have expired
+- `pending()` returns how many payloads are still waiting
+
+## Settings files
+
+`loadsettings(path)` reads one JSON file, or merges every `.json` file in a directory. Later files override earlier keys.
+
+Allowed keys: `saved_images_dir`, `dry_run`, `coordspace`, `window_title`, `delay_min_ms`, `delay_max_ms`, `loop_interval_ms`, `maxbadpixels`, `variationR`, `variationG`, `variationB`, `maxvariationedpixels`, `minimalsimilaritytoinstantmatchPCT`.
+
+Settings files cannot contain `cases`, `steps`, `loop`, or other compare/act definitions. Your script reads the values and decides what to do.
+
+See `configs/example.json` and `scripts/example.py`.
 
 ## Tests on Ubuntu or Windows
 
@@ -170,16 +278,28 @@ py -3 -m pip install -r requirements.txt
 py -3 -m unittest discover -s tests -t . -v
 ```
 
-The tests build synthetic images in memory. They cover 1-based pixels, crop, discard, save/load, `imagesearch`, `imagesearchfindmostsimilar`, config load, the delay queue, Bezier endpoints, and one loop iteration on the memory backend.
+The tests build synthetic images in memory. They cover 1-based pixels, crop, discard, save/load, `imagesearch`, `imagesearchfindmostsimilar`, settings load, the delay queue, Bezier endpoints, and a capture/search/click path on the memory backend.
 
 They do not open a real Windows desktop.
+
+## What cannot run off Windows
+
+These calls need a real Windows desktop unless a test injects the memory backend:
+
+- `getwindowimage`
+- `getscreenimage`
+- `presskey`, `keydown`, `keyup`, `chord`, `typetext`
+- `movemouse`, `movemousebezier`, `mouseclick`, `mousedown`, `mouseup`, `dragdrop`
+- `randomdelay` uses the active backend clock; on the memory backend it records the delay and returns immediately
+
+Image create/load/save, crop, pixels, search, settings, and `DelayQueue` run on Ubuntu.
 
 ## Layout
 
 - `automator/` library, with Win32 calls isolated in `automator/backend/windows.py`
 - `automator/backend/memory.py` in-memory backend used off Windows and in tests
-- `configs/example.json` sample cases, steps, and a delayed action
-- `scripts/run_loop.py` sample loop
+- `configs/example.json` minor settings only
+- `scripts/example.py` short import example
 - `scripts/save_capture.py` capture helper for building `saved_images/`
 - `tests/` unit tests
 
