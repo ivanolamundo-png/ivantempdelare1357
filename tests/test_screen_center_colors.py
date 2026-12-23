@@ -48,7 +48,11 @@ class ScreenCenterCropTests(unittest.TestCase):
         missing = [name for name in top_level_names(LIBRARY) if name not in top_level_names(SCRIPT)]
         self.assertEqual(missing, [])
         self.assertIn("run_screen_center_colors", top_level_names(SCRIPT))
+        self.assertIn("main", top_level_names(SCRIPT))
         self.assertIn('if __name__ == "__main__":', source)
+        self.assertIn("raise SystemExit(main())", source)
+        self.assertIn("MB_TOPMOST", source)
+        self.assertIn("MB_SYSTEMMODAL", source)
 
     def test_centered_half_crop_uses_one_based_edges(self):
         script = load_script()
@@ -101,6 +105,25 @@ class ScreenCenterCropTests(unittest.TestCase):
         self.assertEqual(len(discarded), 2)
         self.assertTrue(all(image is not None and image.discarded for image in discarded))
         self.assertFalse(backend.default_screen.discarded)
+
+    def test_capture_failure_is_shown_and_is_not_silent(self):
+        script = load_script()
+        backend = script.MemoryBackend()
+        script.set_backend(backend)
+        shown = []
+        script.show_message_box = lambda text, error=False: shown.append((text, error))
+        original_platform = script.sys.platform
+        script.sys.platform = "win32"
+        try:
+            status = script.main()
+        finally:
+            script.sys.platform = original_platform
+            script.set_backend(None)
+        self.assertEqual(status, 1)
+        self.assertEqual(len(shown), 1)
+        self.assertTrue(shown[0][1])
+        self.assertIn("Screen center colors failed:", shown[0][0])
+        self.assertIn("memory backend has no screen image", shown[0][0])
 
 
 if __name__ == "__main__":

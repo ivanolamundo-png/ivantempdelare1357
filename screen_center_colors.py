@@ -21,8 +21,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional, Protocol, Sequence, Union
 
-import numpy as np
-from PIL import Image as PILImage
+try:
+    import numpy as np
+    from PIL import Image as PILImage
+except Exception as _import_error:
+    if sys.platform == "win32":
+        ctypes.windll.user32.MessageBoxW(
+            None,
+            "Screen center colors failed:\n"
+            + type(_import_error).__name__
+            + ": "
+            + str(_import_error),
+            "Screen center colors",
+            0x00000010 | 0x00001000 | 0x00010000 | 0x00040000,
+        )
+    raise
 
 
 
@@ -868,20 +881,34 @@ def _find_window_contains(fragment: str) -> int | None:
     return found[0] if found else None
 
 
-def _bitmap_to_image(hdc: int, hbmp: int, width: int, height: int, source: str) -> AutomatorImage:
-    # GetDIBits requires the bitmap not to be selected into a DC.
-    info = BITMAPINFO()
-    info.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
-    info.bmiHeader.biWidth = width
-    info.bmiHeader.biHeight = -height  # top-down
-    info.bmiHeader.biPlanes = 1
-    info.bmiHeader.biBitCount = 32
-    info.bmiHeader.biCompression = BI_RGB
+def _read_bitmap_bgra(hdc: int, hbmp: int, width: int, height: int) -> np.ndarray:
+    """Copy a deselected bitmap into a top-down BGRA array."""
     buf = (ctypes.c_ubyte * (width * height * 4))()
-    got = gdi32.GetDIBits(hdc, hbmp, 0, height, buf, ctypes.byref(info), DIB_RGB_COLORS)
-    if got == 0:
+
+    def grab(bi_height: int) -> int:
+        info = BITMAPINFO()
+        info.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+        info.bmiHeader.biWidth = width
+        info.bmiHeader.biHeight = bi_height
+        info.bmiHeader.biPlanes = 1
+        info.bmiHeader.biBitCount = 32
+        info.bmiHeader.biCompression = BI_RGB
+        return int(gdi32.GetDIBits(hdc, hbmp, 0, height, buf, ctypes.byref(info), DIB_RGB_COLORS))
+
+    # GetDIBits requires the bitmap not to be selected into a DC.
+    got = grab(-height)
+    bgra = np.frombuffer(buf, dtype=np.uint8).reshape((height, width, 4)).copy()
+    if got == height:
+        return bgra
+    got = grab(height)
+    if got != height:
         raise RuntimeError("GetDIBits failed")
-    bgra = np.frombuffer(buf, dtype=np.uint8).reshape((height, width, 4))
+    bgra = np.frombuffer(buf, dtype=np.uint8).reshape((height, width, 4)).copy()
+    return np.flipud(bgra)
+
+
+def _bitmap_to_image(hdc: int, hbmp: int, width: int, height: int, source: str) -> AutomatorImage:
+    bgra = _read_bitmap_bgra(hdc, hbmp, width, height)
     rgb = np.empty((height, width, 3), dtype=np.uint8)
     rgb[:, :, 0] = bgra[:, :, 2]
     rgb[:, :, 1] = bgra[:, :, 1]
@@ -893,20 +920,29 @@ def _capture_rect(left: int, top: int, width: int, height: int, source: str) -> 
     if width < 1 or height < 1:
         raise RuntimeError("capture rectangle is empty")
     screen_dc = user32.GetDC(0)
+    if not screen_dc:
+        raise RuntimeError("GetDC failed for the screen")
     mem_dc = gdi32.CreateCompatibleDC(screen_dc)
     bitmap = gdi32.CreateCompatibleBitmap(screen_dc, width, height)
-    old = gdi32.SelectObject(mem_dc, bitmap)
+    old = None
     try:
+        if not mem_dc:
+            raise RuntimeError("CreateCompatibleDC failed")
+        if not bitmap:
+            raise RuntimeError("CreateCompatibleBitmap failed")
+        old = gdi32.SelectObject(mem_dc, bitmap)
         if not gdi32.BitBlt(mem_dc, 0, 0, width, height, screen_dc, left, top, SRCCOPY):
             raise RuntimeError("BitBlt screen capture failed")
         gdi32.SelectObject(mem_dc, old)
         old = None
         return _bitmap_to_image(mem_dc, bitmap, width, height, source)
     finally:
-        if old is not None:
+        if old is not None and mem_dc:
             gdi32.SelectObject(mem_dc, old)
-        gdi32.DeleteObject(bitmap)
-        gdi32.DeleteDC(mem_dc)
+        if bitmap:
+            gdi32.DeleteObject(bitmap)
+        if mem_dc:
+            gdi32.DeleteDC(mem_dc)
         user32.ReleaseDC(0, screen_dc)
 
 
@@ -1735,11 +1771,31 @@ def center_crop_box(width: int, height: int) -> tuple[int, int, int, int]:
     return width // 4 + 1, height // 4 + 1, max(1, width // 2), max(1, height // 2)
 
 
-def show_message_box(text: str) -> None:
-    """Show the crop colors. Windows only."""
+MB_OK = 0x00000000
+MB_ICONERROR = 0x00000010
+MB_ICONINFORMATION = 0x00000040
+MB_SYSTEMMODAL = 0x00001000
+MB_SETFOREGROUND = 0x00010000
+MB_TOPMOST = 0x00040000
+
+
+def show_message_box(text: str, error: bool = False) -> None:
+    """Show a Windows message box in front of other windows."""
     if sys.platform != "win32":
         raise RuntimeError("the screen center color message box requires Windows")
-    ctypes.windll.user32.MessageBoxW(None, text, "Screen center colors", 0)
+    box_user32 = ctypes.WinDLL("user32", use_last_error=True)
+    box_user32.MessageBoxW.argtypes = [
+        wintypes.HWND,
+        wintypes.LPCWSTR,
+        wintypes.LPCWSTR,
+        wintypes.UINT,
+    ]
+    box_user32.MessageBoxW.restype = ctypes.c_int
+    icon = MB_ICONERROR if error else MB_ICONINFORMATION
+    flags = MB_OK | icon | MB_SYSTEMMODAL | MB_SETFOREGROUND | MB_TOPMOST
+    result = box_user32.MessageBoxW(None, str(text), "Screen center colors", flags)
+    if result == 0:
+        raise ctypes.WinError(ctypes.get_last_error())
 
 
 def run_screen_center_colors() -> None:
@@ -1771,5 +1827,18 @@ def run_screen_center_colors() -> None:
         discardimage(screen)
 
 
+def main() -> int:
+    """Run the screen program. Any failure is shown in a message box on Windows."""
+    try:
+        run_screen_center_colors()
+        return 0
+    except Exception as exc:
+        detail = type(exc).__name__ + ": " + str(exc)
+        if sys.platform == "win32":
+            show_message_box("Screen center colors failed:\n" + detail, error=True)
+            return 1
+        raise
+
+
 if __name__ == "__main__":
-    run_screen_center_colors()
+    raise SystemExit(main())
