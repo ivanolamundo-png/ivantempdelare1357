@@ -1231,8 +1231,8 @@ def _color_mask(data: np.ndarray, colors: set[tuple[int, int, int]]) -> np.ndarr
 def _score_placement(
     region: np.ndarray,
     needle: np.ndarray,
-    transbig: set[tuple[int, int, int]],
-    transsmall: set[tuple[int, int, int]],
+    small_trans: np.ndarray,
+    big_trans: np.ndarray,
     variationR: int,
     variationG: int,
     variationB: int,
@@ -1243,9 +1243,9 @@ def _score_placement(
 
     Transparent pixels match any opposite color. When ignore_transparent is
     true they count as neither similarity nor mismatch.
+    small_trans is the needle mask; big_trans is the haystack mask sliced to
+    the same window as region.
     """
-    small_trans = _color_mask(needle, transsmall)
-    big_trans = _color_mask(region, transbig)
     transparent = small_trans | big_trans
 
     diff = np.abs(region.astype(np.int16) - needle.astype(np.int16))
@@ -1332,13 +1332,16 @@ def imagesearch(
 
     found: list[tuple[int, int]] = []
     needle = small.data
+    small_trans = _color_mask(needle, trans_small)
+    big_trans_full = _color_mask(big.data, trans_big)
     for ox, oy in _iter_origins(ranges, searchdirection):
         region = big.data[oy - 1 : oy - 1 + small.height, ox - 1 : ox - 1 + small.width]
+        big_trans = big_trans_full[oy - 1 : oy - 1 + small.height, ox - 1 : ox - 1 + small.width]
         bad, _matched, _compared = _score_placement(
             region,
             needle,
-            trans_big,
-            trans_small,
+            small_trans,
+            big_trans,
             var_r,
             var_g,
             var_b,
@@ -1404,14 +1407,17 @@ def imagesearchfindmostsimilar_details(
     best_compared = 0
     candidates = 0
     needle = small.data
+    small_trans = _color_mask(needle, trans_small)
+    big_trans_full = _color_mask(big.data, trans_big)
 
     for ox, oy in _iter_origins(ranges, searchdirection):
         region = big.data[oy - 1 : oy - 1 + small.height, ox - 1 : ox - 1 + small.width]
+        big_trans = big_trans_full[oy - 1 : oy - 1 + small.height, ox - 1 : ox - 1 + small.width]
         bad, matched, compared = _score_placement(
             region,
             needle,
-            trans_big,
-            trans_small,
+            small_trans,
+            big_trans,
             0,
             0,
             0,

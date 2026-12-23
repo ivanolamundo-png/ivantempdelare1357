@@ -91,6 +91,11 @@ class ImageSearchTests(unittest.TestCase):
             imagesearch(haystack2, needle2, transbig="50,50,50"),
             {1: "4,4"},
         )
+        self.assertEqual(imagesearch(haystack, needle, transsmall=[], transbig=[]), {})
+        self.assertEqual(
+            imagesearchfindmostsimilar(haystack, needle, transsmall="255,0,255"),
+            {1: "2,2"},
+        )
 
     def test_search_area_clamped_and_direction(self):
         haystack = solid(12, 8, (0, 0, 0))
