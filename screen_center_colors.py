@@ -57,7 +57,7 @@ BEGINNING_LAST_PIXEL = ""
 # last crop pixel colors, then discards the images.
 # beginning() is called from the start block at the end, after FUNCTIONS exist.
 
-# function version: 1.0.0
+# function version: 1.0.0. Capture the screen, crop the center, show the pixel colors, and discard the images.
 def beginning() -> None:
     """Run once: capture the screen, crop the center, show pixel colors, discard images."""
     # Reminder: load the configuration file. No configuration file exists yet.
@@ -106,7 +106,7 @@ def beginning() -> None:
 # come from config files. No config files exist yet, so this is only a loop
 # skeleton. main_loop() is called after beginning(), once FUNCTIONS exist.
 
-# function version: 1.0.0
+# function version: 1.0.0. Run after BEGINNING using its values and later config settings.
 def main_loop() -> None:
     """Run after BEGINNING. Uses functions, BEGINNING values, and later config settings."""
     # No config files exist yet, so this skeleton does not repeat any checks.
@@ -129,7 +129,7 @@ def main_loop() -> None:
 ColorLike = Union[str, Sequence[int]]
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Turn a color string or RGB sequence into an (R, G, B) tuple.
 def parse_color(value: ColorLike) -> tuple[int, int, int]:
     if isinstance(value, str):
         text = value.strip()
@@ -154,12 +154,12 @@ def parse_color(value: ColorLike) -> tuple[int, int, int]:
     return rgb  # type: ignore[return-value]
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Format an RGB value as the string R,G,B.
 def format_color(rgb: Sequence[int]) -> str:
     return f"{int(rgb[0])},{int(rgb[1])},{int(rgb[2])}"
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Collect one color or a table of colors into a set.
 def parse_color_table(value: ColorLike | Iterable[ColorLike] | None) -> set[tuple[int, int, int]]:
     """Accept one color string or a table of colors. None/empty means no colors."""
     if value is None or value == "":
@@ -189,7 +189,7 @@ class AutomatorImage:
     Pixel (1, 1) is data[0, 0]. After discardimage(), the buffer is released.
     """
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Store an RGB image and mark it as live.
     def __init__(self, width: int, height: int, data: np.ndarray, source: str = "memory"):
         if width < 1 or height < 1:
             raise ValueError("image width and height must be at least 1")
@@ -205,18 +205,18 @@ class AutomatorImage:
         self.discarded = False
         self.info: dict[str, Any] = {}
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Raise if this image has already been discarded.
     def ensure_live(self) -> None:
         if self.discarded or self.data is None:
             raise RuntimeError("image has been discarded")
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Drop the pixel buffer and mark the image discarded.
     def release(self) -> None:
         self.data = None
         self.discarded = True
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Build an image from a pixel list or an HxWx3 array.
 def image_from_rgb(width: int, height: int, pixels: list[tuple[int, int, int]] | np.ndarray, source: str = "memory") -> AutomatorImage:
     """Build an image from a flat pixel list (row-major) or an HxWx3 array."""
     if isinstance(pixels, np.ndarray):
@@ -228,7 +228,7 @@ def image_from_rgb(width: int, height: int, pixels: list[tuple[int, int, int]] |
     return AutomatorImage(width, height, data, source=source)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Check that a value is a live automator image.
 def _as_image(image: Any) -> AutomatorImage:
     if not isinstance(image, AutomatorImage):
         raise TypeError("expected an automator image")
@@ -236,7 +236,7 @@ def _as_image(image: Any) -> AutomatorImage:
     return image
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Release memory held by a captured, cropped, or loaded image.
 def discardimage(image: Any) -> None:
     """Release memory from getwindowimage, getscreenimage, cropimage, and loads."""
     if image is None:
@@ -246,17 +246,17 @@ def discardimage(image: Any) -> None:
     image.release()
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the image width in pixels.
 def imagegetwidth(image: Any) -> int:
     return _as_image(image).width
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the image height in pixels.
 def imagegetheight(image: Any) -> int:
     return _as_image(image).height
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the 1-based pixel color as R,G,B.
 def getpixel(image: Any, x: int | None = None, y: int | None = None) -> str:
     """Return the RGB pixel string at 1-based (x, y). Omitted x and y use (1, 1)."""
     img = _as_image(image)
@@ -270,7 +270,7 @@ def getpixel(image: Any, x: int | None = None, y: int | None = None) -> str:
     return format_color((int(r), int(g), int(b)))
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Copy a 1-based rectangle out of an image.
 def cropimage(image: Any, startx: int, starty: int, sizex: int, sizey: int) -> AutomatorImage:
     """Copy a region. startx/starty are 1-based; sizex/sizey are pixel counts.
 
@@ -297,7 +297,7 @@ def cropimage(image: Any, startx: int, starty: int, sizex: int, sizey: int) -> A
     return out
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Save an image to a file and return the path.
 def saveimage(image: Any, filepath: str) -> str:
     img = _as_image(image)
     path = Path(filepath)
@@ -306,7 +306,7 @@ def saveimage(image: Any, filepath: str) -> str:
     return str(path)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Load an image file into memory.
 def loadimage(filepath: str) -> AutomatorImage:
     path = Path(filepath)
     with PILImage.open(path) as pil:
@@ -320,7 +320,7 @@ def loadimage(filepath: str) -> AutomatorImage:
     return image
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Write image info to a JSON sidecar file.
 def saveimageinfo(filepath: str, info: dict[str, Any]) -> str:
     """Write related info next to an image as ``<image>.json``."""
     path = Path(filepath)
@@ -330,7 +330,7 @@ def saveimageinfo(filepath: str, info: dict[str, Any]) -> str:
     return str(sidecar)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Read image info from a JSON sidecar, or return an empty dict.
 def loadimageinfo(filepath: str) -> dict[str, Any]:
     path = Path(filepath)
     sidecar = path if path.suffix == ".json" else path.with_suffix(path.suffix + ".json")
@@ -339,7 +339,7 @@ def loadimageinfo(filepath: str) -> dict[str, Any]:
     return json.loads(sidecar.read_text(encoding="utf-8"))
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Load every image in a folder, keyed by file stem.
 def loadsavedimages(directory: str) -> dict[str, AutomatorImage]:
     """Load every image file in a directory into memory, keyed by stem name."""
     folder = Path(directory)
@@ -353,7 +353,7 @@ def loadsavedimages(directory: str) -> dict[str, AutomatorImage]:
     return loaded
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return whether a 1-based pixel matches a color within tolerance.
 def comparepixels(
     image: Any,
     x: int,
@@ -377,7 +377,7 @@ def comparepixels(
 from dataclasses import dataclass, field
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return a monotonic clock reading in milliseconds.
 def monotonic_ms() -> float:
     return time.monotonic() * 1000.0
 
@@ -392,23 +392,23 @@ class DelayedAction:
 class DelayQueue:
     """Schedule payloads; pop those whose time counter has expired."""
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Create a delay queue with an optional clock.
     def __init__(self, clock: Callable[[], float] | None = None) -> None:
         self._clock = clock or monotonic_ms
         self._items: list[DelayedAction] = []
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Queue a payload to become due after a delay.
     def schedule(self, delay_ms: float, payload: Any) -> DelayedAction:
         now = self._clock()
         item = DelayedAction(due_ms=now + float(delay_ms), payload=payload, created_ms=now)
         self._items.append(item)
         return item
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Return how many delayed payloads are still queued.
     def pending(self) -> int:
         return len(self._items)
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Remove and return payloads whose delay has expired.
     def pop_due(self, now_ms: float | None = None) -> list[Any]:
         now = self._clock() if now_ms is None else now_ms
         due: list[DelayedAction] = []
@@ -422,7 +422,7 @@ class DelayQueue:
         self._items = keep
         return [item.payload for item in due]
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Drop every queued delayed payload.
     def clear(self) -> None:
         self._items.clear()
 
@@ -459,7 +459,7 @@ FORBIDDEN_KEYS = {
 }
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the default minor settings.
 def default_settings() -> dict[str, Any]:
     return {
         "saved_images_dir": "saved_images",
@@ -478,7 +478,7 @@ def default_settings() -> dict[str, Any]:
     }
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Load one settings file or merge every JSON file in a folder.
 def loadsettings(path: str) -> dict[str, Any]:
     """Load one JSON settings file, or merge every JSON file in a directory.
 
@@ -502,7 +502,7 @@ def loadsettings(path: str) -> dict[str, Any]:
     return settings
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Read one settings object and reject unsupported keys.
 def _read_settings(path: Path) -> dict[str, Any]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
@@ -521,7 +521,7 @@ def _read_settings(path: Path) -> dict[str, Any]:
 
 # --- memory backend ---
 class MemoryBackend:
-    # function version: 1.0.0
+    # function version: 1.0.0. Create an in-memory backend for tests and non-Windows runs.
     def __init__(self) -> None:
         self.last_window_origin = (1, 1)
         self.window_images: dict[str, AutomatorImage] = {}
@@ -535,7 +535,7 @@ class MemoryBackend:
         self.slept_ms: list[float] = []
         self.instant_sleep = True
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Store the window image this backend will return.
     def set_window_image(self, image: AutomatorImage, windowdata: Any = None) -> None:
         key = _identity(windowdata)
         if key is None:
@@ -547,7 +547,7 @@ class MemoryBackend:
             origin = (int(windowdata.get("screenx", 1)), int(windowdata.get("screeny", 1)))
         self.last_window_origin = origin
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Store the screen image this backend will return.
     def set_screen_image(self, image: AutomatorImage, screendata: Any = None) -> None:
         key = _identity(screendata)
         if key is None:
@@ -555,7 +555,7 @@ class MemoryBackend:
         else:
             self.screen_images[key] = image
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Return a copy of the stored window image.
     def capture_window(self, windowdata: Any) -> AutomatorImage:
         image = self._lookup(self.window_images, self.default_window, windowdata, "window")
         if isinstance(windowdata, dict):
@@ -565,12 +565,12 @@ class MemoryBackend:
             )
         return _clone(image, "window")
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Return a copy of the stored screen image.
     def capture_screen(self, screendata: Any) -> AutomatorImage:
         image = self._lookup(self.screen_images, self.default_screen, screendata, "screen")
         return _clone(image, "screen")
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Find a stored window or screen image, or raise if none was injected.
     def _lookup(
         self,
         table: dict[str, AutomatorImage],
@@ -590,17 +590,17 @@ class MemoryBackend:
         image.ensure_live()
         return image
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Convert a 1-based window pixel to a screen pixel.
     def window_to_screen(self, x: int, y: int) -> tuple[int, int]:
         ox, oy = self.last_window_origin
         return (ox + x - 1, oy + y - 1)
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Record a mouse move to a 1-based screen pixel.
     def move_mouse_screen(self, x: int, y: int) -> None:
         self.cursor = (int(x), int(y))
         self.events.append(("move", int(x), int(y)))
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Record a mouse button press or release.
     def mouse_button(self, button: str, down: bool) -> None:
         name = button.lower()
         if down:
@@ -609,7 +609,7 @@ class MemoryBackend:
             self.mouse_buttons_down.discard(name)
         self.events.append(("mouse", name, "down" if down else "up", self.cursor))
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Record a key press or release.
     def key_event(self, key: str, down: bool) -> None:
         name = key.lower()
         if down:
@@ -618,18 +618,18 @@ class MemoryBackend:
             self.keys_down.discard(name)
         self.events.append(("key", name, "down" if down else "up"))
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Return the recorded 1-based cursor position.
     def cursor_position(self) -> tuple[int, int]:
         return self.cursor
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Record a delay, and sleep only when instant sleep is off.
     def sleep_ms(self, milliseconds: float) -> None:
         self.slept_ms.append(float(milliseconds))
         if not self.instant_sleep and milliseconds > 0:
             time.sleep(milliseconds / 1000.0)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Turn a window or screen selector into a lookup key.
 def _identity(value: Any) -> str | None:
     if value is None:
         return None
@@ -641,7 +641,7 @@ def _identity(value: Any) -> str | None:
     return str(value)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Copy an image so the caller can discard the copy.
 def _clone(image: AutomatorImage, source: str) -> AutomatorImage:
     data = np.array(image.data, copy=True)
     clone = image_from_rgb(image.width, image.height, data, source=source)
@@ -649,7 +649,7 @@ def _clone(image: AutomatorImage, source: str) -> AutomatorImage:
     return clone
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Build a solid-color image.
 def solid_image(width: int, height: int, color: tuple[int, int, int]) -> AutomatorImage:
     data = np.zeros((height, width, 3), dtype=np.uint8)
     data[:, :] = color
@@ -660,7 +660,7 @@ def solid_image(width: int, height: int, color: tuple[int, int, int]) -> Automat
 user32 = None
 gdi32 = None
 
-# function version: 1.0.0
+# function version: 1.0.0. Load the Win32 DLLs used for capture and input.
 def _ensure_winapi() -> None:
     """Load Win32 DLLs on first Windows capture or input call."""
     global user32, gdi32
@@ -856,7 +856,7 @@ MONITORENUMPROC = _WINFUNCTYPE(
 
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Set argument and return types on the Win32 functions.
 def _bind_winapi() -> None:
     user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
     user32.FindWindowW.restype = wintypes.HWND
@@ -932,7 +932,7 @@ def _bind_winapi() -> None:
     gdi32.DeleteDC.argtypes = [wintypes.HDC]
     gdi32.DeleteDC.restype = wintypes.BOOL
 
-# function version: 1.0.0
+# function version: 1.0.0. Ask Windows to report physical pixels.
 def _enable_dpi_awareness() -> None:
     try:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
@@ -945,7 +945,7 @@ def _enable_dpi_awareness() -> None:
         pass
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Map a key name to a Windows virtual-key code.
 def _vk_code(key: str) -> int:
     name = key.strip().lower()
     if name in _VK:
@@ -959,7 +959,7 @@ def _vk_code(key: str) -> int:
     raise ValueError(f"unknown key name {key!r}")
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Find the window handle for a title, handle, or selector.
 def _resolve_hwnd(windowdata: Any) -> int:
     if windowdata is None:
         hwnd = user32.GetForegroundWindow()
@@ -993,13 +993,13 @@ def _resolve_hwnd(windowdata: Any) -> int:
     raise ValueError(f"unsupported windowdata: {windowdata!r}")
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Find the first visible window whose title contains a fragment.
 def _find_window_contains(fragment: str) -> int | None:
     needle = fragment.lower()
     found: list[int] = []
 
     @WNDENUMPROC
-    # function version: 1.0.0
+    # function version: 1.0.0. Check one window title while enumerating windows.
     def callback(hwnd, _lparam):
         if not user32.IsWindowVisible(hwnd):
             return True
@@ -1017,12 +1017,12 @@ def _find_window_contains(fragment: str) -> int | None:
     return found[0] if found else None
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Copy a bitmap into a top-down BGRA array.
 def _read_bitmap_bgra(hdc: int, hbmp: int, width: int, height: int) -> np.ndarray:
     """Copy a deselected bitmap into a top-down BGRA array."""
     buf = (ctypes.c_ubyte * (width * height * 4))()
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Read bitmap bits with the requested DIB height.
     def grab(bi_height: int) -> int:
         info = BITMAPINFO()
         info.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
@@ -1045,7 +1045,7 @@ def _read_bitmap_bgra(hdc: int, hbmp: int, width: int, height: int) -> np.ndarra
     return np.flipud(bgra)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Convert a captured bitmap into an RGB image.
 def _bitmap_to_image(hdc: int, hbmp: int, width: int, height: int, source: str) -> AutomatorImage:
     bgra = _read_bitmap_bgra(hdc, hbmp, width, height)
     rgb = np.empty((height, width, 3), dtype=np.uint8)
@@ -1055,7 +1055,7 @@ def _bitmap_to_image(hdc: int, hbmp: int, width: int, height: int, source: str) 
     return image_from_rgb(width, height, rgb, source=source)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Capture a screen rectangle into an image.
 def _capture_rect(left: int, top: int, width: int, height: int, source: str) -> AutomatorImage:
     if width < 1 or height < 1:
         raise RuntimeError("capture rectangle is empty")
@@ -1086,12 +1086,12 @@ def _capture_rect(left: int, top: int, width: int, height: int, source: str) -> 
         user32.ReleaseDC(0, screen_dc)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. List monitor rectangles as left, top, width, and height.
 def _monitors() -> list[tuple[int, int, int, int]]:
     found: list[tuple[int, int, int, int]] = []
 
     @MONITORENUMPROC
-    # function version: 1.0.0
+    # function version: 1.0.0. Record one monitor rectangle while enumerating displays.
     def callback(hmonitor, _hdc, _rect, _lparam):
         info = MONITORINFO()
         info.cbSize = ctypes.sizeof(MONITORINFO)
@@ -1105,14 +1105,14 @@ def _monitors() -> list[tuple[int, int, int, int]]:
 
 
 class WindowsBackend:
-    # function version: 1.0.0
+    # function version: 1.0.0. Prepare Win32 capture and remember the last window origin.
     def __init__(self) -> None:
         _ensure_winapi()
         _enable_dpi_awareness()
         self.last_window_origin = (1, 1)
         self._last_hwnd = 0
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Capture a window client area into an image.
     def capture_window(self, windowdata: Any) -> AutomatorImage:
         hwnd = _resolve_hwnd(windowdata)
         rect = wintypes.RECT()
@@ -1154,7 +1154,7 @@ class WindowsBackend:
         }
         return image
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Capture the selected screen rectangle into an image.
     def capture_screen(self, screendata: Any) -> AutomatorImage:
         left, top, width, height = self._screen_rect(screendata)
         image = _capture_rect(left, top, width, height, "screen")
@@ -1163,7 +1163,7 @@ class WindowsBackend:
         self.last_window_origin = (left + 1, top + 1)
         return image
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Resolve a screen selector to left, top, width, and height.
     def _screen_rect(self, screendata: Any) -> tuple[int, int, int, int]:
         monitors = _monitors()
         if screendata is None or screendata == "primary" or screendata == 0:
@@ -1198,12 +1198,12 @@ class WindowsBackend:
                 )
         raise ValueError(f"unsupported screendata: {screendata!r}")
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Convert a 1-based window pixel to a screen pixel.
     def window_to_screen(self, x: int, y: int) -> tuple[int, int]:
         ox, oy = self.last_window_origin
         return (ox + int(x) - 1, oy + int(y) - 1)
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Move the mouse to a 1-based screen pixel.
     def move_mouse_screen(self, x: int, y: int) -> None:
         # Input uses 1-based screen pixels; Win32 absolute coords are 0-based.
         px = int(x) - 1
@@ -1222,7 +1222,7 @@ class WindowsBackend:
         abs_y = min(max(abs_y, 0), 65535)
         self._send_mouse(abs_x, abs_y, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK)
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Press or release a mouse button.
     def mouse_button(self, button: str, down: bool) -> None:
         name = button.lower()
         table = _MOUSE_DOWN if down else _MOUSE_UP
@@ -1230,7 +1230,7 @@ class WindowsBackend:
             raise ValueError(f"unknown mouse button {button!r}")
         self._send_mouse(0, 0, table[name])
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Press or release a key.
     def key_event(self, key: str, down: bool) -> None:
         vk = _vk_code(key)
         flags = 0 if down else KEYEVENTF_KEYUP
@@ -1243,19 +1243,19 @@ class WindowsBackend:
         if sent != 1:
             raise RuntimeError(f"SendInput key failed for {key!r}")
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Return the current 1-based cursor position.
     def cursor_position(self) -> tuple[int, int]:
         point = wintypes.POINT()
         if not user32.GetCursorPos(ctypes.byref(point)):
             raise RuntimeError("GetCursorPos failed")
         return (int(point.x) + 1, int(point.y) + 1)
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Sleep for the requested number of milliseconds.
     def sleep_ms(self, milliseconds: float) -> None:
         if milliseconds > 0:
             time.sleep(milliseconds / 1000.0)
 
-    # function version: 1.0.0
+    # function version: 1.0.0. Send one mouse input event.
     def _send_mouse(self, dx: int, dy: int, flags: int) -> None:
         inp = INPUT()
         inp.type = INPUT_MOUSE
@@ -1268,14 +1268,14 @@ class WindowsBackend:
 _backend: Optional[Any] = None
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Choose the Windows backend, or the memory backend off Windows.
 def default_backend():
     if sys.platform == "win32":
         return WindowsBackend()
     return MemoryBackend()
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the active backend, creating the default if needed.
 def get_backend():
     global _backend
     if _backend is None:
@@ -1283,14 +1283,14 @@ def get_backend():
     return _backend
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Replace the active backend, or restore the default with None.
 def set_backend(backend: Optional[Any]) -> None:
     """Replace the active backend. Pass None to restore the platform default."""
     global _backend
     _backend = backend
 
 # --- capture ---
-# function version: 1.0.0
+# function version: 1.0.0. Capture a window into memory.
 def getwindowimage(windowdata: Any = None) -> AutomatorImage:
     """Capture a specific window into memory.
 
@@ -1301,7 +1301,7 @@ def getwindowimage(windowdata: Any = None) -> AutomatorImage:
     return get_backend().capture_window(windowdata)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Capture a screen into memory.
 def getscreenimage(windowdata: Any = None) -> AutomatorImage:
     """Capture a screen into memory.
 
@@ -1339,7 +1339,7 @@ _DIRECTIONS = {
 }
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Turn a search-direction name into primary and secondary axes.
 def _parse_direction(searchdirection: Any) -> tuple[str, str]:
     if isinstance(searchdirection, str):
         key = searchdirection.strip().lower()
@@ -1351,7 +1351,7 @@ def _parse_direction(searchdirection: Any) -> tuple[str, str]:
     return _DIRECTIONS[key]
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Clamp a 1-based search area to the image.
 def _clamp_area(
     width: int,
     height: int,
@@ -1371,7 +1371,7 @@ def _clamp_area(
     return sx, sy, ex, ey
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the needle origins that keep the needle inside the search area.
 def _origin_ranges(
     big: AutomatorImage,
     small: AutomatorImage,
@@ -1395,14 +1395,14 @@ def _origin_ranges(
     return min_ox, max_ox, min_oy, max_oy
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return coordinates along one axis in the requested direction.
 def _axis_values(start: int, end: int, direction: str) -> range:
     if direction.endswith("+"):
         return range(start, end + 1)
     return range(end, start - 1, -1)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Yield needle origins in the requested search direction.
 def _iter_origins(
     ranges: tuple[int, int, int, int],
     searchdirection: Any,
@@ -1419,7 +1419,7 @@ def _iter_origins(
                 yield x, y
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Mark pixels that match any of the given colors.
 def _color_mask(data: np.ndarray, colors: set[tuple[int, int, int]]) -> np.ndarray:
     mask = np.zeros(data.shape[:2], dtype=bool)
     if not colors:
@@ -1429,7 +1429,7 @@ def _color_mask(data: np.ndarray, colors: set[tuple[int, int, int]]) -> np.ndarr
     return mask
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Count bad, matched, and compared pixels for one needle placement.
 def _score_placement(
     region: np.ndarray,
     needle: np.ndarray,
@@ -1474,7 +1474,7 @@ def _score_placement(
     return bad, matched, compared
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return how many varied pixels a match may contain.
 def _variation_budget(
     needle_pixels: int,
     variationR: int,
@@ -1489,12 +1489,12 @@ def _variation_budget(
     return 0
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Format match points as a 1-based table of x,y strings.
 def _format_matches(points: list[tuple[int, int]]) -> dict[int, str]:
     return {index: f"{x},{y}" for index, (x, y) in enumerate(points, start=1)}
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Find needle placements and return them as a 1-based match table.
 def imagesearch(
     bigimage: Any,
     smallimage: Any,
@@ -1560,7 +1560,7 @@ def imagesearch(
     return _format_matches(found)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Find the closest needle match and return its score details.
 def imagesearchfindmostsimilar_details(
     bigimage: Any,
     smallimage: Any,
@@ -1657,7 +1657,7 @@ def imagesearchfindmostsimilar_details(
     }
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the single closest match, or an empty table.
 def imagesearchfindmostsimilar(
     bigimage: Any,
     smallimage: Any,
@@ -1688,7 +1688,7 @@ def imagesearchfindmostsimilar(
     return details["matches"]
 
 # --- input ---
-# function version: 1.0.0
+# function version: 1.0.0. Convert a point from window or screen coordinates to the screen.
 def _screen_point(x: int, y: int, coordspace: str) -> tuple[int, int]:
     space = (coordspace or "screen").lower()
     if space == "window":
@@ -1698,7 +1698,7 @@ def _screen_point(x: int, y: int, coordspace: str) -> tuple[int, int]:
     raise ValueError("coordspace must be 'screen' or 'window'")
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Wait a random number of milliseconds and return the delay used.
 def randomdelay(min_ms: float, max_ms: float | None = None) -> float:
     """Sleep a random duration in milliseconds. Returns the chosen delay."""
     low = float(min_ms)
@@ -1710,7 +1710,7 @@ def randomdelay(min_ms: float, max_ms: float | None = None) -> float:
     return chosen
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Press and release a key.
 def presskey(key: str, hold_ms: float | None = None) -> None:
     keydown(key)
     if hold_ms is None:
@@ -1720,17 +1720,17 @@ def presskey(key: str, hold_ms: float | None = None) -> None:
     keyup(key)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Press a key and leave it down.
 def keydown(key: str) -> None:
     get_backend().key_event(key, True)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Release a key.
 def keyup(key: str) -> None:
     get_backend().key_event(key, False)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Hold several keys together, then release them.
 def chord(keys: Sequence[str], hold_ms: float | None = None) -> None:
     for key in keys:
         keydown(key)
@@ -1742,13 +1742,13 @@ def chord(keys: Sequence[str], hold_ms: float | None = None) -> None:
         keyup(key)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Move the mouse to a 1-based point.
 def movemouse(x: int, y: int, coordspace: str = "screen") -> None:
     sx, sy = _screen_point(x, y, coordspace)
     get_backend().move_mouse_screen(sx, sy)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Click a mouse button, optionally after moving to a point.
 def mouseclick(
     button: str = "left",
     x: int | None = None,
@@ -1766,23 +1766,23 @@ def mouseclick(
     mouseup(button)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Press a mouse button.
 def mousedown(button: str = "left") -> None:
     get_backend().mouse_button(button, True)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Release a mouse button.
 def mouseup(button: str = "left") -> None:
     get_backend().mouse_button(button, False)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Evaluate one cubic Bezier coordinate.
 def _cubic(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
     u = 1.0 - t
     return (u ** 3) * p0 + 3 * (u ** 2) * t * p1 + 3 * u * (t ** 2) * p2 + (t ** 3) * p3
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Map linear time to path progress for a speed curve.
 def _ease(t: float, mode: str) -> float:
     """Map linear time 0..1 to path progress with changing speed."""
     t = min(max(t, 0.0), 1.0)
@@ -1798,7 +1798,7 @@ def _ease(t: float, mode: str) -> float:
     return 1.0 - ((-2.0 * t + 2.0) ** 2) / 2.0
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Build the points of a Bezier mouse path.
 def bezier_points(
     start: tuple[int, int],
     end: tuple[int, int],
@@ -1837,7 +1837,7 @@ def bezier_points(
     return points
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Move the mouse along a Bezier path.
 def movemousebezier(
     x: int,
     y: int,
@@ -1875,7 +1875,7 @@ def movemousebezier(
     return path
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Drag from one point to another.
 def dragdrop(
     startx: int,
     starty: int,
@@ -1894,7 +1894,7 @@ def dragdrop(
     mouseup(button)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Type a string one key at a time.
 def typetext(text: str, delay_min_ms: float = 20, delay_max_ms: float = 70) -> None:
     for char in text:
         if char == " ":
@@ -1906,7 +1906,7 @@ def typetext(text: str, delay_min_ms: float = 20, delay_max_ms: float = 70) -> N
         randomdelay(delay_min_ms, delay_max_ms)
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Press a sequence of keys.
 def presskeys(keys: Iterable[str]) -> None:
     for key in keys:
         presskey(key)
@@ -1951,7 +1951,7 @@ __all__ = [
 ]
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Return the 1-based crop that removes 25 percent from each side.
 def center_crop_box(width: int, height: int) -> tuple[int, int, int, int]:
     """Return 1-based start and size after cutting 25% off each side."""
     if width < 2 or height < 2:
@@ -1967,7 +1967,7 @@ MB_SETFOREGROUND = 0x00010000
 MB_TOPMOST = 0x00040000
 
 
-# function version: 1.0.0
+# function version: 1.0.0. Show a Windows message box in front of other windows.
 def show_message_box(text: str, error: bool = False) -> None:
     """Show a Windows message box in front of other windows."""
     if sys.platform != "win32":
@@ -1986,7 +1986,7 @@ def show_message_box(text: str, error: bool = False) -> None:
     if result == 0:
         raise ctypes.WinError(ctypes.get_last_error())
 
-# function version: 1.0.0
+# function version: 1.0.0. Run BEGINNING, then the main loop, and show any failure.
 def main() -> int:
     """Run BEGINNING once, then the main loop. Failures show a message box on Windows."""
     try:
