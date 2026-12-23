@@ -47,12 +47,23 @@ class ScreenCenterCropTests(unittest.TestCase):
 
         missing = [name for name in top_level_names(LIBRARY) if name not in top_level_names(SCRIPT)]
         self.assertEqual(missing, [])
-        self.assertIn("run_screen_center_colors", top_level_names(SCRIPT))
+        self.assertIn("beginning", top_level_names(SCRIPT))
+        self.assertIn("main_loop", top_level_names(SCRIPT))
         self.assertIn("main", top_level_names(SCRIPT))
+        self.assertIn('SCRIPT_VERSION = "1.0.0"', source)
         self.assertIn('if __name__ == "__main__":', source)
         self.assertIn("raise SystemExit(main())", source)
         self.assertIn("MB_TOPMOST", source)
         self.assertIn("MB_SYSTEMMODAL", source)
+        self.assertLess(source.find("1. BEGINNING"), source.find("2. MAIN LOOP"))
+        self.assertLess(source.find("2. MAIN LOOP"), source.find("3. FUNCTIONS"))
+        lines = source.splitlines()
+        missing = [
+            index + 1
+            for index, line in enumerate(lines)
+            if line.lstrip().startswith("def ") and "function version:" not in lines[index - 1]
+        ]
+        self.assertEqual(missing, [])
 
     def test_centered_half_crop_uses_one_based_edges(self):
         script = load_script()
@@ -96,7 +107,7 @@ class ScreenCenterCropTests(unittest.TestCase):
         script.show_message_box = shown.append
         script.discardimage = tracking_discard
         try:
-            script.run_screen_center_colors()
+            script.beginning()
         finally:
             script.set_backend(None)
         self.assertEqual(len(shown), 1)

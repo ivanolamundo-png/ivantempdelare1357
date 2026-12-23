@@ -53,7 +53,7 @@ py -3 scripts\example.py
 py -3 screen_center_colors.py
 ```
 
-`screen_center_colors.py` is the one file to copy for the screen crop program. It contains every function from `automator.py` plus the runnable body, and it does not import `automator.py` or any other local file. Running it captures the screen, crops the centered half (25% removed from each side), shows a Windows message box with the RGB of the crop's first pixel `(1, 1)` and last pixel `(width, height)`, then discards the images. If capture or another step fails, the error is shown in a message box. The box is opened as a topmost foreground window.
+`screen_center_colors.py` is the one file to copy for the screen crop program. It contains every function from `automator.py` plus the runnable body, and it does not import `automator.py` or any other local file. The file is ordered as BEGINNING, MAIN LOOP, then FUNCTIONS, and `SCRIPT_VERSION` is near the top. Running it does the BEGINNING screen action: capture the screen, crop the centered half (25% removed from each side), show a Windows message box with the RGB of the crop's first pixel `(1, 1)` and last pixel `(width, height)`, then discard the images. If capture or another step fails, the error is shown in a message box. The box is opened as a topmost foreground window. The main loop is a skeleton until config files exist.
 
 `configs/example.json` starts with `"dry_run": true`, so the example searches and skips the click. Set `"dry_run": false` after the window title and needle match your app.
 
