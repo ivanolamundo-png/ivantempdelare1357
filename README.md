@@ -53,7 +53,7 @@ py -3 scripts\example.py
 py -3 scripts\screen_center_colors.py
 ```
 
-`scripts/screen_center_colors.py` captures the screen, crops the centered half (25% removed from each side), and shows a Windows message box with the RGB of the crop's first pixel `(1, 1)` and last pixel `(width, height)`.
+`scripts/screen_center_colors.py` is a standalone script. It does not import `automator.py`. It captures the screen, crops the centered half (25% removed from each side), and shows a Windows message box with the RGB of the crop's first pixel `(1, 1)` and last pixel `(width, height)`.
 
 `configs/example.json` starts with `"dry_run": true`, so the example searches and skips the click. Set `"dry_run": false` after the window title and needle match your app.
 
@@ -327,7 +327,7 @@ Image create/load/save, crop, pixels, search, settings, and `DelayQueue` run on 
 - `automator.py` — the single file to copy. It contains every automator function and the supporting code those functions need.
 - `configs/example.json` minor settings only
 - `scripts/example.py` short import example
-- `scripts/screen_center_colors.py` screen crop and message box
+- `scripts/screen_center_colors.py` standalone screen crop and message box; does not import `automator.py`
 - `scripts/save_capture.py` capture helper for building `saved_images/`
 - `tests/` unit tests
 
