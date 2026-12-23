@@ -2,6 +2,8 @@
 
 Python library for capturing a window or screen, comparing pixels and images, and sending keyboard and mouse input. You write the script and the loop. Configuration files hold only minor settings.
 
+The file to copy is **`automator.py`** at the repository root. Put that one file on your computer and import it. You do not need the rest of the package layout.
+
 Pixel coordinates are **1-based**. The first pixel is `(1, 1)` at the top-left. `x` increases toward the right and `y` increases toward the bottom.
 
 This repository was unit-tested on Ubuntu. Live Win32 window capture, screen capture, and `SendInput` were **not** run on Windows in that environment.
@@ -16,7 +18,30 @@ py -3 -m pip install -r requirements.txt
 
 `requirements.txt` installs NumPy and Pillow. Capture and input use the Win32 API through `ctypes`. The process enables DPI awareness so coordinates follow physical pixels.
 
-Keep the repository root on `PYTHONPATH`, or run scripts from that folder, so `import automator` works.
+Copy `automator.py` into the folder with your script, or keep that folder on `PYTHONPATH`, so this import works:
+
+```python
+from automator import (
+    getwindowimage,
+    getscreenimage,
+    discardimage,
+    cropimage,
+    imagegetwidth,
+    imagegetheight,
+    getpixel,
+    imagesearch,
+    imagesearchfindmostsimilar,
+    loadimage,
+    saveimage,
+    loadsavedimages,
+    loadsettings,
+    presskey,
+    mouseclick,
+    dragdrop,
+    randomdelay,
+    movemousebezier,
+)
+```
 
 ## Run on Windows
 
@@ -296,8 +321,7 @@ Image create/load/save, crop, pixels, search, settings, and `DelayQueue` run on 
 
 ## Layout
 
-- `automator/` library, with Win32 calls isolated in `automator/backend/windows.py`
-- `automator/backend/memory.py` in-memory backend used off Windows and in tests
+- `automator.py` — the single file to copy. It contains every automator function and the supporting code those functions need.
 - `configs/example.json` minor settings only
 - `scripts/example.py` short import example
 - `scripts/save_capture.py` capture helper for building `saved_images/`

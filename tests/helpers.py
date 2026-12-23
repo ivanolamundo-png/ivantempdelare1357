@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from automator.image import image_from_rgb
+from automator import image_from_rgb
 
 
 def solid(width: int, height: int, color: tuple[int, int, int]):

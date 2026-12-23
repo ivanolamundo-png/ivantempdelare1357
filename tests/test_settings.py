@@ -3,14 +3,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from automator.backend import set_backend
-from automator.backend.memory import MemoryBackend
-from automator.capture import getwindowimage
-from automator.config import loadsettings
-from automator.delays import DelayQueue
-from automator.image import discardimage, loadsavedimages, saveimage
-from automator.inputctl import bezier_points, mouseclick
-from automator.search import imagesearch
+from automator import (
+    DelayQueue,
+    MemoryBackend,
+    bezier_points,
+    discardimage,
+    getwindowimage,
+    imagesearch,
+    loadsavedimages,
+    loadsettings,
+    mouseclick,
+    saveimage,
+    set_backend,
+)
 from tests.helpers import blit, solid
 
 

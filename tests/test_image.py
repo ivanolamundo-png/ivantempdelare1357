@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from automator.image import (
+from automator import (
     cropimage,
     discardimage,
     getpixel,

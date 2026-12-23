@@ -1,7 +1,11 @@
 import unittest
 
-from automator.image import discardimage
-from automator.search import imagesearch, imagesearchfindmostsimilar, imagesearchfindmostsimilar_details
+from automator import (
+    discardimage,
+    imagesearch,
+    imagesearchfindmostsimilar,
+    imagesearchfindmostsimilar_details,
+)
 from tests.helpers import blit, paint, solid
 
 
