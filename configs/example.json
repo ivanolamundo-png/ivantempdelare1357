@@ -1,0 +1,15 @@
+{
+  "saved_images_dir": "saved_images",
+  "dry_run": true,
+  "coordspace": "window",
+  "window_title": "Notepad",
+  "delay_min_ms": 40,
+  "delay_max_ms": 120,
+  "loop_interval_ms": 200,
+  "maxbadpixels": 4,
+  "variationR": 8,
+  "variationG": 8,
+  "variationB": 8,
+  "maxvariationedpixels": null,
+  "minimalsimilaritytoinstantmatchPCT": 90
+}
